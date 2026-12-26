@@ -118,7 +118,7 @@ class AutoRootWorker(ctx: Context, params: WorkerParameters) :
             .daemon(false)
             .processNameSuffix("roottimer")
             .debuggable(false)
-            .version(2)
+            .version(3)
 
         val conn = object : ServiceConnection {
             override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {

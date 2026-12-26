@@ -26,6 +26,8 @@ class RootService(private val context: Context) : IRootService.Stub() {
         private const val KSUD_STAGE_PATH = "/data/local/tmp/.ksud-stage"
         private const val TRACE_BUF = "/sys/kernel/tracing/buffer_size_kb"
         private const val WAIT_SEC = 300L
+        private const val REMOVE_MODULE_FILE = "$WORK_DIR/remove_module_id"
+        private val MODULE_ID_PATTERN = Regex("[A-Za-z0-9][A-Za-z0-9._-]{0,127}")
 
         private const val ASSET_UHEXEC = "uhexec"
         private const val ASSET_ACTION = "umh_action.sh"
@@ -50,6 +52,22 @@ class RootService(private val context: Context) : IRootService.Stub() {
     }
 
     override fun runExploit(callback: IRootCallback?) {
+        startExploit(callback, null)
+    }
+
+    override fun runExploitRemovingModule(callback: IRootCallback?, moduleId: String?) {
+        val id = moduleId?.trim()
+        if (id == null || !MODULE_ID_PATTERN.matches(id) ||
+            id.equals("kernelsu", ignoreCase = true)
+        ) {
+            callback?.onLog("error: invalid module ID")
+            callback?.onComplete(1, false)
+            return
+        }
+        startExploit(callback, id)
+    }
+
+    private fun startExploit(callback: IRootCallback?, removeModuleId: String?) {
         if (callback == null) return
         if (!running.compareAndSet(false, true)) {
             callback.onLog("error: another run is already in progress")
@@ -60,7 +78,7 @@ class RootService(private val context: Context) : IRootService.Stub() {
             var ok = false
             var rc = 1
             try {
-                rc = runChain(callback)
+                rc = runChain(callback, removeModuleId)
                 ok = rc == 0
             } catch (e: Exception) {
                 runCatching { callback.onLog("error: ${e.message}") }
@@ -94,7 +112,7 @@ class RootService(private val context: Context) : IRootService.Stub() {
         }
     }
 
-    private fun runChain(callback: IRootCallback): Int {
+    private fun runChain(callback: IRootCallback, removeModuleId: String?): Int {
         val uid = Process.myUid()
         if (uid != 2000 && uid != 0) {
             log(callback, "error: not running as shell/root (uid=$uid)")
@@ -103,6 +121,10 @@ class RootService(private val context: Context) : IRootService.Stub() {
         log(callback, "shell context ok (uid=$uid)")
 
         if (moduleLive()) {
+            if (removeModuleId != null) {
+                log(callback, "error: KernelSU is already live; reboot before removing a module")
+                return 1
+            }
             log(callback, "KernelSU module already live")
             return 0
         }
@@ -118,6 +140,21 @@ class RootService(private val context: Context) : IRootService.Stub() {
         if (!(workDir.isDirectory || workDir.mkdirs())) {
             log(callback, "error: cannot create $WORK_DIR")
             return 1
+        }
+        val removeModuleFile = File(REMOVE_MODULE_FILE)
+        if (removeModuleFile.exists() && !removeModuleFile.delete()) {
+            log(callback, "error: cannot clear stale module removal request")
+            return 1
+        }
+        if (removeModuleId != null) {
+            try {
+                removeModuleFile.writeText(removeModuleId)
+                removeModuleFile.setReadable(true, false)
+                log(callback, "queued removal for module: $removeModuleId")
+            } catch (e: Exception) {
+                log(callback, "error: cannot stage module removal request (${e.message})")
+                return 1
+            }
         }
         val uhexec = File(workDir, "uhexec")
         val action = File(workDir, "umh_action.sh")

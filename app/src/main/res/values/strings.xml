@@ -43,6 +43,14 @@
     <string name="safe_title">Safe boot (block modules)</string>
     <string name="safe_desc">On the next root run, disable modules and park boot scripts until Safe boot is turned off</string>
     <string name="safe_save_failed">Could not save Safe boot setting</string>
+    <string name="module_remove_button">Remove module before KernelSU loads</string>
+    <string name="module_remove_title">Permanently remove module</string>
+    <string name="module_remove_message">Enter the module ID. SamTimer will delete only that module from installed and pending-update folders before loading KernelSU. This cannot be undone; you will need to reinstall the module to restore it.</string>
+    <string name="module_id_label">Module ID</string>
+    <string name="module_id_invalid">Enter a valid module ID. KernelSU itself cannot be removed.</string>
+    <string name="module_remove_confirm">Remove and load KernelSU</string>
+    <string name="module_remove_reboot">KernelSU is already loaded. Reboot before removing a module.</string>
+    <string name="module_remove_reboot_log">Module removal skipped because KernelSU is already loaded; reboot first</string>
 
     <!-- Log -->
     <string name="log_label">LOG</string>

@@ -91,6 +91,7 @@ fun RootScreen(
     onRun: () -> Unit,
     onAutoToggle: (Boolean) -> Unit,
     onSafeToggle: (Boolean) -> Unit,
+    onRemoveModule: () -> Unit,
     onOpenManager: () -> Unit,
 ) {
     Surface(color = Bg, modifier = Modifier.fillMaxSize()) {
@@ -319,6 +320,28 @@ fun RootScreen(
                         )
                     )
                 }
+            }
+
+            Button(
+                onClick = onRemoveModule,
+                enabled = runEnabled && !isRunning,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .padding(top = 10.dp)
+                    .height(48.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Danger,
+                    contentColor = Color.White,
+                    disabledContainerColor = Surface2,
+                    disabledContentColor = TextSecondary
+                )
+            ) {
+                Text(
+                    stringResource(R.string.module_remove_button),
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
             }
 
             Spacer(Modifier.height(14.dp))

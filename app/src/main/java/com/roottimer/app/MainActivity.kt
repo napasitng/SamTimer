@@ -13,8 +13,12 @@ import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.getValue
@@ -23,7 +27,9 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import com.roottimer.app.ui.Accent
 import com.roottimer.app.ui.Danger
 import com.roottimer.app.ui.RootScreen
@@ -55,12 +61,15 @@ class MainActivity : ComponentActivity() {
     private var safeMode by mutableStateOf(false)
     private var showRunConfirm by mutableStateOf(false)
     private var showAutoConfirm by mutableStateOf(false)
+    private var showModuleRemovalDialog by mutableStateOf(false)
+    private var moduleRemovalId by mutableStateOf("")
     private var showManagerDialog by mutableStateOf(false)
     private val logs = mutableStateListOf<String>()
 
     private var boundService: IRootService? = null
     private var boundArgs: Shizuku.UserServiceArgs? = null
     private var runRequested = false
+    private var requestedModuleRemovalId: String? = null
 
     private val permissionResultListener =
         Shizuku.OnRequestPermissionResultListener { requestCode, grantResult ->
@@ -108,7 +117,9 @@ class MainActivity : ComponentActivity() {
             boundService = service
             if (runRequested) {
                 runRequested = false
-                launch(service)
+                val removeModuleId = requestedModuleRemovalId
+                requestedModuleRemovalId = null
+                launch(service, removeModuleId)
             } else {
                 main.post { updateRootBadge() }
             }
@@ -128,7 +139,7 @@ class MainActivity : ComponentActivity() {
             .daemon(false)
             .processNameSuffix("roottimer")
             .debuggable(false)
-            .version(2)
+            .version(3)
         boundArgs = args
         runCatching { Shizuku.bindUserService(args, conn) }
     }
@@ -201,6 +212,7 @@ class MainActivity : ComponentActivity() {
                             setStatus(getString(R.string.safe_save_failed), Danger)
                         }
                     },
+                    onRemoveModule = { showModuleRemovalDialog = true },
                     onOpenManager = { openManager() },
                 )
 
@@ -263,6 +275,63 @@ class MainActivity : ComponentActivity() {
                                 autoRoot = false
                             }) { Text(stringResource(R.string.dialog_cancel)) }
                         },
+                    )
+                }
+                if (showModuleRemovalDialog) {
+                    AlertDialog(
+                        onDismissRequest = { showModuleRemovalDialog = false },
+                        title = {
+                            Text(
+                                stringResource(R.string.module_remove_title),
+                                fontWeight = FontWeight.Bold
+                            )
+                        },
+                        text = {
+                            Column {
+                                Text(stringResource(R.string.module_remove_message))
+                                Spacer(Modifier.height(12.dp))
+                                OutlinedTextField(
+                                    value = moduleRemovalId,
+                                    onValueChange = { moduleRemovalId = it },
+                                    label = {
+                                        Text(stringResource(R.string.module_id_label))
+                                    },
+                                    singleLine = true
+                                )
+                            }
+                        },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                val id = moduleRemovalId.trim()
+                                if (!MODULE_ID_PATTERN.matches(id) ||
+                                    id.equals("kernelsu", ignoreCase = true)
+                                ) {
+                                    setStatus(
+                                        getString(R.string.module_id_invalid),
+                                        Danger
+                                    )
+                                } else if (rootDot == Accent) {
+                                    showModuleRemovalDialog = false
+                                    appendLog(getString(R.string.module_remove_reboot_log))
+                                    setStatus(
+                                        getString(R.string.module_remove_reboot),
+                                        Warn
+                                    )
+                                } else {
+                                    showModuleRemovalDialog = false
+                                    startRun(id)
+                                }
+                            }) {
+                                Text(stringResource(R.string.module_remove_confirm))
+                            }
+                        },
+                        dismissButton = {
+                            TextButton(
+                                onClick = { showModuleRemovalDialog = false }
+                            ) {
+                                Text(stringResource(R.string.dialog_cancel))
+                            }
+                        }
                     )
                 }
                 if (showManagerDialog) {
@@ -354,7 +423,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun startRun() {
+    private fun startRun(removeModuleId: String? = null) {
         if (!running.compareAndSet(false, true)) return
         isRunning = true
         runEnabled = false
@@ -362,6 +431,7 @@ class MainActivity : ComponentActivity() {
         logs.clear()
         appendLog(getString(R.string.log_run_started))
         runRequested = true
+        requestedModuleRemovalId = removeModuleId
         if (Shizuku.getVersion() >= 11 && !checkPermission()) {
             setStatus(getString(R.string.status_requesting), Warn)
             runCatching { Shizuku.requestPermission(REQ_PERM) }
@@ -378,7 +448,8 @@ class MainActivity : ComponentActivity() {
         val svc = boundService
         if (svc != null) {
             runRequested = false
-            launch(svc)
+            requestedModuleRemovalId = null
+            launch(svc, removeModuleId)
         } else {
             ensureBound() // onServiceConnected launches it
         }
@@ -387,7 +458,7 @@ class MainActivity : ComponentActivity() {
     private fun checkPermission(): Boolean =
         Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
 
-    private fun launch(service: IRootService) {
+    private fun launch(service: IRootService, removeModuleId: String? = null) {
         setStatus(getString(R.string.status_running), Warn)
         val cb = object : IRootCallback.Stub() {
             override fun onLog(line: String) {
@@ -418,7 +489,13 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-        runCatching { service.runExploit(cb) }
+        runCatching {
+            if (removeModuleId == null) {
+                service.runExploit(cb)
+            } else {
+                service.runExploitRemovingModule(cb, removeModuleId)
+            }
+        }
             .onFailure {
                 main.post {
                     appendLog("error: ${it.message}")
@@ -457,5 +534,6 @@ class MainActivity : ComponentActivity() {
     companion object {
         private const val REQ_PERM = 101
         private const val REQ_NOTIF = 102
+        private val MODULE_ID_PATTERN = Regex("[A-Za-z0-9][A-Za-z0-9._-]{0,127}")
     }
 }
