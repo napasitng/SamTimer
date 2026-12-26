@@ -40,6 +40,9 @@
     <!-- Auto-root -->
     <string name="auto_title">재부팅 후 자동 루트</string>
     <string name="auto_desc">부팅 시 Shizuku 대기 → 자동 실행 · 실패 시 자동 해제</string>
+    <string name="safe_title">안전 부팅 (모듈 차단)</string>
+    <string name="safe_desc">다음 루팅 실행 시 모듈을 비활성화하고 부팅 스크립트를 보관합니다. 안전 부팅을 끄면 복원됩니다</string>
+    <string name="safe_save_failed">안전 부팅 설정을 저장할 수 없습니다</string>
 
     <!-- Log -->
     <string name="log_label">LOG</string>
@@ -52,6 +55,8 @@
     <string name="log_permission_denied">Shizuku permission denied</string>
     <string name="log_auto_on">자동 루트 활성화 — 재부팅 시 자동 실행</string>
     <string name="log_auto_off">자동 루트 비활성화</string>
+    <string name="log_safe_on">안전 부팅 활성화 — 다음 루팅 실행 시 모듈과 부팅 스크립트를 차단합니다</string>
+    <string name="log_safe_off">안전 부팅 비활성화 — 다음 루팅 실행 시 차단된 항목을 복원합니다</string>
 
     <!-- Dialogs -->
     <string name="dialog_run_title">루팅 시작</string>

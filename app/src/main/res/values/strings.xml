@@ -40,6 +40,9 @@
     <!-- Auto-root -->
     <string name="auto_title">Auto-root after reboot</string>
     <string name="auto_desc">Waits for Shizuku on boot, then runs automatically · disables itself on failure</string>
+    <string name="safe_title">Safe boot (block modules)</string>
+    <string name="safe_desc">On the next root run, disable modules and park boot scripts until Safe boot is turned off</string>
+    <string name="safe_save_failed">Could not save Safe boot setting</string>
 
     <!-- Log -->
     <string name="log_label">LOG</string>
@@ -52,6 +55,8 @@
     <string name="log_permission_denied">Shizuku permission denied</string>
     <string name="log_auto_on">Auto-root enabled — runs automatically after reboot</string>
     <string name="log_auto_off">Auto-root disabled</string>
+    <string name="log_safe_on">Safe boot enabled — modules and boot scripts will be blocked on the next root run</string>
+    <string name="log_safe_off">Safe boot disabled — the next root run will restore blocked items</string>
 
     <!-- Dialogs -->
     <string name="dialog_run_title">Start rooting</string>

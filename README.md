@@ -65,6 +65,9 @@ XDA user has also confirmed it working on **S928BXXS6EZJ1**.
 - **Auto-root after reboot** — boot receiver → WorkManager chain that waits
   for Shizuku, then runs the chain headless with progress notifications;
   a failed run disables the option itself (boot-loop protection)
+- **Safe boot (block modules)** — on the next root run, disable every module
+  except KernelSU and park `post-fs-data.d` / `service.d`; turning it off and
+  running again restores items blocked by this feature
 - Post-success dialog with the official **KernelSU 3.2.5 manager** download link
 - The exploit payload is compiled automatically by Gradle
 

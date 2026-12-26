@@ -52,6 +52,7 @@ class MainActivity : ComponentActivity() {
     private var statusText by mutableStateOf("")
     private var statusColor by mutableStateOf(Color(0xFF8B98A5))
     private var autoRoot by mutableStateOf(false)
+    private var safeMode by mutableStateOf(false)
     private var showRunConfirm by mutableStateOf(false)
     private var showAutoConfirm by mutableStateOf(false)
     private var showManagerDialog by mutableStateOf(false)
@@ -137,6 +138,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         autoRoot = getSharedPreferences(Prefs.NAME, MODE_PRIVATE)
             .getBoolean(Prefs.AUTO_ROOT, false)
+        safeMode = getSharedPreferences(Prefs.NAME, MODE_PRIVATE)
+            .getBoolean(Prefs.SAFE_MODE, false)
         rootLabel = getString(R.string.root_checking)
         shizukuLabel = getString(R.string.shizuku_checking)
         runLabel = getString(R.string.run_root)
@@ -170,6 +173,7 @@ class MainActivity : ComponentActivity() {
                     runEnabled = runEnabled,
                     isRunning = isRunning,
                     autoRoot = autoRoot,
+                    safeMode = safeMode,
                     logs = logs,
                     onRun = { showRunConfirm = true },
                     onAutoToggle = { checked ->
@@ -179,6 +183,22 @@ class MainActivity : ComponentActivity() {
                             getSharedPreferences(Prefs.NAME, MODE_PRIVATE)
                                 .edit().putBoolean(Prefs.AUTO_ROOT, false).apply()
                             appendLog(getString(R.string.log_auto_off))
+                        }
+                    },
+                    onSafeToggle = { checked ->
+                        safeMode = checked
+                        val saved = getSharedPreferences(Prefs.NAME, MODE_PRIVATE)
+                            .edit().putBoolean(Prefs.SAFE_MODE, checked).commit()
+                        if (saved) {
+                            appendLog(
+                                getString(
+                                    if (checked) R.string.log_safe_on
+                                    else R.string.log_safe_off
+                                )
+                            )
+                        } else {
+                            safeMode = !checked
+                            setStatus(getString(R.string.safe_save_failed), Danger)
                         }
                     },
                     onOpenManager = { openManager() },

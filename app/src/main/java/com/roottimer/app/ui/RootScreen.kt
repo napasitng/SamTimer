@@ -86,9 +86,11 @@ fun RootScreen(
     runEnabled: Boolean,
     isRunning: Boolean,
     autoRoot: Boolean,
+    safeMode: Boolean,
     logs: List<String>,
     onRun: () -> Unit,
     onAutoToggle: (Boolean) -> Unit,
+    onSafeToggle: (Boolean) -> Unit,
     onOpenManager: () -> Unit,
 ) {
     Surface(color = Bg, modifier = Modifier.fillMaxSize()) {
@@ -281,6 +283,44 @@ fun RootScreen(
                 }
             }
 
+            Card(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .padding(top = 10.dp),
+                colors = CardDefaults.cardColors(containerColor = Surface1),
+                shape = RoundedCornerShape(18.dp)
+            ) {
+                Row(
+                    Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            stringResource(R.string.safe_title),
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = TextPrimary
+                        )
+                        Text(
+                            stringResource(R.string.safe_desc),
+                            fontSize = 11.sp,
+                            color = TextSecondary
+                        )
+                    }
+                    Switch(
+                        checked = safeMode,
+                        onCheckedChange = onSafeToggle,
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = OnAccent,
+                            checkedTrackColor = Warn,
+                            uncheckedThumbColor = TextSecondary,
+                            uncheckedTrackColor = Surface2
+                        )
+                    )
+                }
+            }
+
             Spacer(Modifier.height(14.dp))
 
             // ── Log terminal ─────────────────────────────────────────
@@ -343,6 +383,7 @@ fun RootScreen(
                         )
                     }
                 }
+
             }
         }
     }
